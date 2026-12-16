@@ -1,0 +1,7 @@
+Relay.app/
+.signing
+.mini
+.DS_Store
+*.log
+__pycache__/
+dist/

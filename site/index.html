@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Relay — 화면을 보고 대신 눌러 주는 맥 앱</title>
+<meta name="description" content="Relay is a macOS assistant that keeps reading the screen, looks again before it clicks, and reports what actually changed. Voice and text, on models you host yourself." />
+<link rel="canonical" href="https://relay.cholab.kr/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Relay" />
+<meta property="og:url" content="https://relay.cholab.kr/" />
+<meta property="og:title" content="Relay — a Mac app that looks at the screen and clicks for you" />
+<meta property="og:description" content="It keeps reading the screen, looks again before it clicks, and reports what actually changed. Voice and text, on models you host yourself." />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23111'/><text x='16' y='22' font-size='17' font-family='Helvetica,Arial' font-weight='600' fill='%23fff' text-anchor='middle'>R</text></svg>" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="bar">
+    <div class="wrap">
+      <a class="wordmark" href="#top">Relay</a>
+      <nav class="links" aria-label="Sections">
+        <a class="opt" href="#how" data-i18n="navHow"></a>
+        <a class="opt" href="#say" data-i18n="navSay"></a>
+        <a href="#install" data-i18n="navInstall"></a>
+        <a class="opt" href="#use" data-i18n="navUse"></a>
+        <a href="https://github.com/viviantest1004/relay" rel="noopener">GitHub</a>
+      </nav>
+      <button class="lang" id="langBtn" type="button" aria-label="Switch language">EN</button>
+    </div>
+  </div>
+
+  <main id="top">
+    <div class="hero">
+      <div class="wrap">
+        <div>
+          <h1 data-i18n="title"></h1>
+          <p class="lede" data-i18n="lede1"></p>
+          <p class="lede" data-i18n="lede2"></p>
+          <div class="actions">
+            <a class="btn primary" href="https://github.com/viviantest1004/relay/releases/latest/download/Relay.zip" data-i18n="download"></a>
+            <a class="btn" href="https://github.com/viviantest1004/relay" rel="noopener" data-i18n="source"></a>
+          </div>
+          <p class="meta" data-i18n="meta"></p>
+        </div>
+        <div class="trace" aria-label="One request">
+          <div class="trace-head"><span class="dot"></span><span class="said">즐겨찾는 노래 가 봐</span></div>
+          <ol>
+            <li><span class="k" data-i18n="t1k"></span><span class="v" data-i18n="t1v"></span></li>
+            <li><span class="k" data-i18n="t2k"></span><span class="v" data-i18n="t2v"></span></li>
+            <li><span class="k" data-i18n="t3k"></span><span class="v" data-i18n="t3v"></span></li>
+            <li><span class="k" data-i18n="t4k"></span><span class="v" data-i18n="t4v"></span></li>
+          </ol>
+          <div class="trace-foot" data-i18n="tfoot"></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="block" id="how">
+      <div class="wrap">
+        <h2 data-i18n="howLabel"></h2>
+        <div class="body grid">
+          <div class="cell"><span class="no">01</span><h3 data-i18n="how1n"></h3><p data-i18n="how1d"></p></div>
+          <div class="cell"><span class="no">02</span><h3 data-i18n="how2n"></h3><p data-i18n="how2d"></p></div>
+          <div class="cell"><span class="no">03</span><h3 data-i18n="how3n"></h3><p data-i18n="how3d"></p></div>
+          <div class="cell"><span class="no">04</span><h3 data-i18n="how4n"></h3><p data-i18n="how4d"></p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="say">
+      <div class="wrap">
+        <h2 data-i18n="sayLabel"></h2>
+        <div class="body">
+          <table>
+            <tr><td class="say">새 채팅 눌러 줘</td><td class="means" data-i18n="say1"></td></tr>
+            <tr><td class="say">애플 뮤직 홈</td><td class="means" data-i18n="say2"></td></tr>
+            <tr><td class="say">즐겨찾는 노래 가 봐</td><td class="means" data-i18n="say3"></td></tr>
+            <tr><td class="say">크롬에서 새 탭 열어서 유튜브 열어</td><td class="means" data-i18n="say4"></td></tr>
+            <tr><td class="say">검색 버튼 어디야?</td><td class="means" data-i18n="say5"></td></tr>
+            <tr><td class="say">아래로 세 줄 스크롤해 줘</td><td class="means" data-i18n="say6"></td></tr>
+            <tr><td class="say">12,500원의 15%</td><td class="means" data-i18n="say7"></td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="speed">
+      <div class="wrap">
+        <h2 data-i18n="speedLabel"></h2>
+        <div class="body">
+          <table>
+            <tr><td class="means" data-i18n="sp1"></td><td class="num" data-i18n="sp1v"></td></tr>
+            <tr><td class="means" data-i18n="sp2"></td><td class="num" data-i18n="sp2v"></td></tr>
+            <tr><td class="means" data-i18n="sp3"></td><td class="num" data-i18n="sp3v"></td></tr>
+            <tr><td class="means" data-i18n="sp4"></td><td class="num" data-i18n="sp4v"></td></tr>
+          </table>
+          <p class="fine" data-i18n="spNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="install">
+      <div class="wrap">
+        <h2 data-i18n="installLabel"></h2>
+        <div class="body">
+          <ol class="steps">
+            <li><h3 data-i18n="st1n"></h3><p data-i18n="st1d"></p></li>
+            <li><h3 data-i18n="st2n"></h3><p data-i18n="st2d"></p>
+              <pre><code>xattr -dr com.apple.quarantine Relay.app</code></pre></li>
+            <li><h3 data-i18n="st3n"></h3><p data-i18n="st3d"></p></li>
+            <li><h3 data-i18n="st4n"></h3><p data-i18n="st4d"></p></li>
+            <li><h3 data-i18n="st5n"></h3><p><span data-i18n="st5d"></span> <a href="https://github.com/viviantest1004/relay#inference-engine" rel="noopener" data-i18n="st5link"></a></p></li>
+          </ol>
+          <p class="sub" data-i18n="buildLabel"></p>
+          <pre><code>git clone https://github.com/viviantest1004/relay.git
+cd relay
+./build.command
+open Relay.app</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="use">
+      <div class="wrap">
+        <h2 data-i18n="useLabel"></h2>
+        <div class="body">
+          <dl>
+            <div><dt data-i18n="use1n"></dt><dd data-i18n="use1d"></dd></div>
+            <div><dt data-i18n="use2n"></dt><dd data-i18n="use2d"></dd></div>
+            <div><dt data-i18n="use3n"></dt><dd data-i18n="use3d"></dd></div>
+            <div><dt data-i18n="use4n"></dt><dd data-i18n="use4d"></dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="notes">
+      <div class="wrap">
+        <h2 data-i18n="noteLabel"></h2>
+        <div class="body">
+          <dl>
+            <div><dt data-i18n="n1n"></dt><dd data-i18n="n1d"></dd></div>
+            <div><dt data-i18n="n2n"></dt><dd data-i18n="n2d"></dd></div>
+            <div><dt data-i18n="n3n"></dt><dd data-i18n="n3d"></dd></div>
+            <div><dt data-i18n="n4n"></dt><dd data-i18n="n4d"></dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="foot-links">
+        <a href="https://github.com/viviantest1004/relay" rel="noopener">GitHub</a>
+        <a href="https://github.com/viviantest1004/relay/releases" rel="noopener" data-i18n="releases"></a>
+        <a href="https://cholab.kr/projects">cholab</a>
+      </div>
+      <span>Relay 0.11.0</span>
+    </div>
+  </footer>
+<script src="/app.js"></script>
+</body>
+</html>
