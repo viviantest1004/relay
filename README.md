@@ -18,7 +18,10 @@ Website: <https://relay.cholab.kr> · Download: [latest release](https://github.
 | Double click, right click, hover | `double-click Report` | `보고서 더블 클릭` |
 | Drag and drop, scroll | `drag Lime to Plum`, `scroll down 3 lines` | `Lime을 Plum으로 드래그해 줘`, `아래로 세 줄 스크롤해 줘` |
 | Keyboard actions | `select all`, `copy that`, `next tab` | `전체 선택`, `복사해 줘`, `다음 탭` |
+| Playback and volume | | `다음 곡`, `일시정지`, `볼륨 올려 줘` |
 | Short questions and arithmetic | `how many kilograms is 1000 grams?` | `1000그램은 몇 킬로그램이야?`, `12,500원의 15%` |
+
+You do not have to say a label letter for letter. If nothing on screen is spelled the way you said it, Relay takes the one visible name that is clearly closest (`즐겨찾기된 노래` finds `즐겨찾는 노래`), and failing that asks the model which visible item you mean. It still presses only text it has found and looked at again, and it shows the name it is pressing.
 
 Press **Esc twice** quickly to stop the current task and listening. Closing the panel ends the task, the microphone and every on-screen mark.
 
@@ -196,6 +199,8 @@ If the connection drops, for example after sleep, run `Connect-Mini.command` aga
 - `~/Library/Application Support/Relay/permissions.json` holds counters and the state of the last task for diagnosis. It contains no screen content, audio or text.
 - Passwords are never typed. On a screen that needs your own authentication Relay stops and asks you to continue.
 
+Started with `--voice-log`, Relay appends each recognized sentence and what it decided about it to `~/Library/Application Support/Relay/voice.log` on this Mac. It is off by default.
+
 ## Tests
 
 ```bash
@@ -215,7 +220,7 @@ The suites compile parts of the Swift source into small harnesses. They cover co
 
 ## Status
 
-Version 0.12.0, build 39. Measured on an M2 MacBook (2940×1912 display) with an M4 Mac mini as inference host:
+Version 0.12.1, build 40. Measured on an M2 MacBook (2940×1912 display) with an M4 Mac mini as inference host:
 
 | Measurement | Result |
 |---|---|
@@ -229,6 +234,8 @@ Version 0.12.0, build 39. Measured on an M2 MacBook (2940×1912 display) with an
 Known limits:
 
 - Only the main display is watched.
+- When the model is asked which visible item you mean, a small model can pick the wrong one. The name being pressed is shown, and names such as Delete or Send are never chosen this way.
+- Play/pause, next, previous and volume are sent as media keys and are reported as sent, not as confirmed.
 - Languages other than Korean were checked with typed text and synthetic cases only: 116 phrases in 18 languages. Speech in those languages has not been tried with a real voice, and answers in them depend on the model you host.
 - `Engine/setup.sh host` has not been run on a freshly installed Mac.
 - Targets are found by visible text first. Icon-only controls go through the vision model, which is slower and less exact.

@@ -36,7 +36,7 @@
       lede2: '내 마우스와 키보드는 쓰던 그대로 쓸 수 있습니다. 음성 인식과 화면 이해는 직접 올린 모델에서 돌아가고, 외부 서비스로 보내지 않습니다.',
       download: '다운로드',
       source: 'GitHub에서 보기',
-      meta: 'macOS 15.2 이상 · Apple 실리콘 · 0.12.0',
+      meta: 'macOS 15.2 이상 · Apple 실리콘 · 0.12.1',
 
       howLabel: '동작 방식',
       how1n: '화면을 계속 읽습니다',
@@ -157,7 +157,7 @@
       lede2: 'Your own pointer and keyboard stay yours. Speech recognition and screen understanding run on models you host, and nothing goes to an outside service.',
       download: 'Download',
       source: 'View on GitHub',
-      meta: 'macOS 15.2 or later · Apple silicon · 0.12.0',
+      meta: 'macOS 15.2 or later · Apple silicon · 0.12.1',
 
       howLabel: 'How it works',
       how1n: 'It reads the screen all the time',

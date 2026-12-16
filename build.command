@@ -37,8 +37,8 @@ cat > "$app/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>studio.relay.desktop</string>
-<key>CFBundleShortVersionString</key><string>0.12.0</string>
-<key>CFBundleVersion</key><string>39</string>
+<key>CFBundleShortVersionString</key><string>0.12.1</string>
+<key>CFBundleVersion</key><string>40</string>
 <key>CFBundleName</key><string>Relay</string>
 <key>CFBundleExecutable</key><string>Relay</string>
 <key>CFBundlePackageType</key><string>APPL</string>

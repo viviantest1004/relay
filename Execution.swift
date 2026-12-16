@@ -150,7 +150,24 @@ struct RelayRequest {
                 spot=try await live.zoomed(label,goal:goal,window:window)
             }else{spot=try await live.match(label,goal:goal,frame:frame)}
             if let p=spot {
-                return Candidate(Step(action:label.click && !readOnly ? "click":"point",note:"여기예요.",x:Int(p.x.rounded()),y:Int(p.y.rounded())),anchor:label,seen:retry==1 ? nil:live.sight)
+                if let text=live.resolvedText{desk.status="‘"+text+"’ 누르는 중"}
+                return Candidate(Step(action:label.click && !readOnly ? "click":"point",note:"여기예요.",x:Int(p.x.rounded()),y:Int(p.y.rounded())),anchor:live.resolved ?? label,seen:retry==1 ? nil:live.sight)
+            }
+            // Nothing on screen is spelled like that. Ask which visible name is meant,
+            // then find and confirm that exact text the usual way.
+            if retry==0,!label.descriptive,label.name.count>=2 {
+                desk.status="화면에서 비슷한 항목 찾는 중"
+                let names=await live.visibleNames()
+                try check()
+                if let chosen=await desk.pick(request.original,from:names) {
+                    try check()
+                    let other=label.renamed(QuickLabel.canonical(QuickLabel.labelText(chosen)))
+                    if !(other.click && QuickLabel.guarded.contains(where:other.name.contains)),
+                       let p=try await live.match(other,goal:goal,frame:frame) {
+                        desk.status="‘"+chosen+"’ 누르는 중"
+                        return Candidate(Step(action:label.click && !readOnly ? "click":"point",note:"여기예요.",x:Int(p.x.rounded()),y:Int(p.y.rounded())),anchor:other,seen:live.sight)
+                    }
+                }
             }
             if !label.descriptive {return nil}
         }
@@ -274,6 +291,11 @@ struct RelayRequest {
             return try await live.observe(step,from:baseline,probe:nil,dock:control)
         }
         guard found.system==nil else{return nil}
+        if step.action=="key",let name=step.text,let media=mediaKeys[name] {
+            try check()
+            for _ in 0..<(name.hasPrefix("volume") ? 2:1){postMedia(media)}
+            return .sent
+        }
         let destination=["type","key"].contains(step.action) ? keyboard:p.flatMap{Target.find(nil,at:$0)}
         guard let target=destination,live.requiredPID.map({$0==target.pid}) ?? true else{return nil}
         if let bound=found.window, bound.window != target.window || bound.frame != target.frame {return nil}
@@ -345,7 +367,7 @@ extension LiveWindow {
 }
 
 enum ActionResult:Equatable {
-    case pointed,selected,already,expanded,toggled,focused,opened,menu,window,screen,unknown
+    case pointed,selected,already,expanded,toggled,focused,opened,menu,window,screen,sent,unknown
     var observed:Bool {self != .unknown}
     var text:String {
         switch self {
@@ -359,6 +381,7 @@ enum ActionResult:Equatable {
         case .menu:return "메뉴 열림 확인"
         case .window:return "새 창 확인"
         case .screen:return "화면 변경 확인"
+        case .sent:return "미디어 키 보냄"
         case .unknown:return "결과 미확인"
         }
     }

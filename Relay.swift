@@ -106,7 +106,17 @@ func point(_ x:Int?,_ y:Int?) -> CGPoint? {
 let keys:[String:CGKeyCode]=["enter":36,"tab":48,"esc":53,"space":49,"backspace":51,"left":123,"right":124,"up":126,"down":125,"copy":8,"paste":9,"select_all":0,"undo":6,"find":3,"location":37,
     "redo":6,"cut":7,"save":1,"new_tab":17,"next_tab":48,"prev_tab":48,"back":33,"forward":30,"reload":15,
     "zoom_in":24,"zoom_out":27,"zoom_reset":29,"page_up":116,"page_down":121,"top":126,"bottom":125,
-    "shift_tab":48,"select_left":123,"select_right":124,"select_up":126,"select_down":125,"home":115,"end":119]
+    "shift_tab":48,"select_left":123,"select_right":124,"select_up":126,"select_down":125,"home":115,"end":119,
+    "play_pause":0,"next_track":0,"prev_track":0,"volume_up":0,"volume_down":0,"mute":0]
+/// Keys that belong to the system rather than to a window.
+let mediaKeys:[String:Int32]=["play_pause":16,"next_track":17,"prev_track":18,"volume_up":0,"volume_down":1,"mute":7]
+func postMedia(_ key:Int32){
+    for down in [true,false]{
+        let state:Int32=down ? 0xa:0xb
+        NSEvent.otherEvent(with:.systemDefined,location:.zero,modifierFlags:NSEvent.ModifierFlags(rawValue:UInt(state)<<8),timestamp:0,
+                           windowNumber:0,context:nil,subtype:8,data1:Int((key<<16)|(state<<8)),data2:-1)?.cgEvent?.post(tap:.cghidEventTap)
+    }
+}
 func valid(_ s:Step)->Bool {
     switch s.action {
     case "type":return s.text.map{!$0.isEmpty && $0.utf16.count<=500 && $0.rangeOfCharacter(from:.controlCharacters)==nil} ?? false
@@ -428,6 +438,7 @@ struct Target {
         post(e,at:p)
     }
     func keyboard(_ step:Step)throws{
+        if step.action=="key",let media=mediaKeys[step.text ?? ""]{postMedia(media);return}
         guard let str=step.text,Target.find(pid)?.window==window else{throw Failure.message("입력할 창이 바뀌었어요.")}
         let app=AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app,0.15)
@@ -724,6 +735,28 @@ final class LiveWindow{
     // The stream frame that accompanied the last confirming look. Staleness of
     // a click is judged from that moment, not from when the request began.
     private(set) var sight:ViewFrame?
+    /// The label that was actually matched, when the user's wording was only close to it.
+    private(set) var resolved:QuickLabel?
+    private(set) var resolvedText:String?
+    /// Short names visible in the app being worked on, top to bottom.
+    func visibleNames(budget:Int=560) async->[String]{
+        guard let indexer,let seen=await indexer.view(within:0.6) else{return []}
+        let size=indexer.pixels
+        let sx=size.width/bounds.width,sy=size.height/bounds.height
+        let area=Target.find(requiredPID ?? NSWorkspace.shared.frontmostApplication?.processIdentifier).map{
+            CGRect(x:$0.frame.minX*sx,y:$0.frame.minY*sy,width:$0.frame.width*sx,height:$0.frame.height*sy)}
+        var names=[String](),used=Set<String>(),length=0
+        let rows=seen.rows.sorted{abs($0.box.minY-$1.box.minY)>8 ? $0.box.minY<$1.box.minY:$0.box.minX<$1.box.minX}
+        for row in rows where row.text.count<=28 && row.confidence>=0.4 {
+            if let area,!area.contains(row.center){continue}
+            let text=row.text.trimmingCharacters(in:.whitespaces)
+            guard row.name.count>=2,used.insert(row.name).inserted,!QuickLabel.guarded.contains(where:row.name.contains) else{continue}
+            length+=text.count+5
+            if length>budget{break}
+            names.append(text)
+        }
+        return names
+    }
     private var stream:SCStream?
     private var displayFilter:SCContentFilter?
     // Keep a single frame for the two endpoints of a drag. Never reuse the
@@ -773,7 +806,7 @@ final class LiveWindow{
         // The display is read continuously. A request starts from rows that are
         // already current, and the click is authorized by one more look at
         // the same pixels immediately before it is sent.
-        sight=nil
+        sight=nil;resolved=nil;resolvedText=nil
         if let indexer {
             let size=indexer.pixels
             let sx=size.width/bounds.width,sy=size.height/bounds.height
@@ -793,12 +826,19 @@ final class LiveWindow{
                 guard let seen=await indexer.view(within:zone==nil ? 2.6:1.6,covering:zone) else{complete=false;break}
                 try Task.checkCancellation()
                 let img=seen.image
-                let all=await Task.detached(priority:.userInitiated){label.evidence(img,rows:seen.rows,goal:goal)}.value
+                // Exact text first. Otherwise the one visible name that is clearly closest to what was said.
+                let exists=seen.rows.contains{$0.name==label.name || $0.name.hasSuffix(label.name)}
+                let near=zone.map{area in seen.rows.filter{area.contains($0.center)}} ?? seen.rows
+                let use=exists ? label:label.adapted(to:near)
+                let all=await Task.detached(priority:.userInitiated){use.evidence(img,rows:seen.rows,goal:goal)}.value
                 try Task.checkCancellation()
                 let pool=zone.map{area in all.filter{area.contains($0.row.center)}} ?? all
-                guard let pick=try choose(pool,label:label,goal:goal,size:size,fast:false),
+                guard let pick=try choose(pool,label:use,goal:goal,size:size,fast:false),
                       let hit=pool.first(where:{$0.row.position(in:size)==pick}) else{continue}
-                if let sure=try await confirm(hit.row,size:size) {return sure}
+                if let sure=try await confirm(hit.row,size:size) {
+                    if use.name != label.name{resolved=use;resolvedText=hit.row.text.trimmingCharacters(in:.whitespaces)}
+                    return sure
+                }
                 indexer.forget(hit.row.box)
                 return nil
             }
@@ -1033,6 +1073,62 @@ nonisolated struct QuickLabel:Sendable{
         if click && Self.guarded.contains(where:label.contains){return nil}
         name=Self.canonical(label)
         descriptive=wantsField || (open && !wantsMenu) || ["이거","그거","저거","여기","저기","거기","이것","저것","그것"].contains(label) || ["아이콘","모양","생긴","처럼","색깔","빨간","파란","하얀","까만","초록","옆에","두번째","세번째","첫번째","번째","더블클릭","우클릭","위치에","보이는","그림","기호","점세개","톱니","마우스","커서"].contains(where:label.contains)
+    }
+    private init(name:String,like other:QuickLabel){
+        self.name=name;click=other.click;wantsMenu=other.wantsMenu;wantsField=other.wantsField;descriptive=other.descriptive
+    }
+    func renamed(_ name:String)->QuickLabel{QuickLabel(name:name,like:self)}
+    /// Hangul syllables as their letters, so two syllables that share most letters count as near.
+    static func letters(_ text:String)->[UInt32]{
+        var out=[UInt32]()
+        for u in text.unicodeScalars{
+            let v=u.value
+            if (0xAC00...0xD7A3).contains(v){
+                let i=v-0xAC00
+                out.append(0x1100+i/588);out.append(0x1161+(i%588)/28)
+                if i%28>0{out.append(0x11A7+i%28)}
+            }else{out.append(v)}
+        }
+        return out
+    }
+    static func shared<T:Equatable>(_ a:[T],_ b:[T])->Int{
+        guard !a.isEmpty,!b.isEmpty else{return 0}
+        var row=[Int](repeating:0,count:b.count+1)
+        for x in a{
+            var diagonal=0
+            for (j,y) in b.enumerated(){
+                let above=row[j+1]
+                row[j+1]=x==y ? diagonal+1:max(row[j+1],row[j])
+                diagonal=above
+            }
+        }
+        return row[b.count]
+    }
+    /// 0...1: how close a visible name is to what the user called it.
+    static func closeness(_ said:String,_ seen:String)->Double{
+        if said==seen{return 1}
+        let a=Array(said),b=Array(seen)
+        guard a.count>=2,b.count>=2 else{return 0}
+        let whole=Double(2*shared(a,b))/Double(a.count+b.count)
+        let la=letters(said),lb=letters(seen)
+        let fine=Double(2*shared(la,lb))/Double(la.count+lb.count)
+        let lead=zip(a,b).prefix{$0.0==$0.1}.count
+        return min(1,0.6*whole+0.4*fine+(lead>=2 ? 0.05:0))
+    }
+    /// People rarely say a label letter for letter. When nothing on screen has the exact name,
+    /// take the one visible name that is clearly the closest. The click still needs that text on screen.
+    func adapted(to rows:[Row])->QuickLabel{
+        guard name.count>=3 else{return self}
+        var best="",top=0.0,next=0.0
+        var seen=Set<String>()
+        for row in rows where row.text.count<=28 {
+            let other=row.name
+            guard other.count>=2,seen.insert(other).inserted else{continue}
+            let s=Self.closeness(name,other)
+            if s>top{next=top;top=s;best=other}else if s>next{next=s}
+        }
+        guard (top>=0.70 && top-next>=0.08) || (top>=0.62 && top-next>=0.25),!(click && Self.guarded.contains(where:best.contains)) else{return self}
+        return renamed(best)
     }
     static func normalize(_ v:String)->String{
         v.lowercased().filter{!$0.isWhitespace && !"‘’“”‘'\".?!,".contains($0)}
@@ -1853,7 +1949,17 @@ nonisolated struct DesktopGesture {
         "백스페이스":"backspace","탭키":"tab","탭":"tab","쉬프트탭":"shift_tab","시프트탭":"shift_tab","esc":"esc",
         "이스케이프":"esc","스페이스바":"space","홈키":"home","엔드키":"end","위쪽화살표":"up","아래쪽화살표":"down",
         "왼쪽화살표":"left","오른쪽화살표":"right","왼쪽선택":"select_left","오른쪽선택":"select_right",
-        "위로선택":"select_up","아래로선택":"select_down"]
+        "위로선택":"select_up","아래로선택":"select_down",
+        "다음곡":"next_track","다음노래":"next_track","다음곡으로":"next_track","다음곡으로넘겨":"next_track","다음곡틀어":"next_track","다음노래틀어":"next_track",
+        "다음노래로넘겨":"next_track","다음트랙":"next_track","노래넘겨":"next_track","곡넘겨":"next_track","다음거틀어":"next_track",
+        "이전곡":"prev_track","이전노래":"prev_track","이전곡으로":"prev_track","이전곡틀어":"prev_track","이전노래틀어":"prev_track","전곡":"prev_track",
+        "이전곡으로넘겨":"prev_track","이전트랙":"prev_track","앞곡":"prev_track",
+        "일시정지":"play_pause","재생":"play_pause","음악재생":"play_pause","노래재생":"play_pause","음악틀어":"play_pause","노래틀어":"play_pause",
+        "음악멈춰":"play_pause","노래멈춰":"play_pause","음악꺼":"play_pause","노래꺼":"play_pause","음악일시정지":"play_pause","노래일시정지":"play_pause",
+        "다시재생":"play_pause","계속재생":"play_pause","재생멈춰":"play_pause","음악정지":"play_pause",
+        "볼륨올려":"volume_up","소리올려":"volume_up","소리키워":"volume_up","볼륨키워":"volume_up","볼륨높여":"volume_up","소리크게":"volume_up","볼륨업":"volume_up",
+        "볼륨내려":"volume_down","소리내려":"volume_down","소리줄여":"volume_down","볼륨줄여":"volume_down","볼륨낮춰":"volume_down","소리작게":"volume_down","볼륨다운":"volume_down",
+        "음소거":"mute","음소거해제":"mute","소리꺼":"mute","소리켜":"mute"]
     static func strip(_ input:String,_ pattern:String)->String{
         input.replacingOccurrences(of:pattern,with:"",options:.regularExpression)
     }
@@ -1867,7 +1973,7 @@ nonisolated struct DesktopGesture {
         func has(_ p:String)->Bool{q.range(of:p,options:.regularExpression) != nil}
         let clean=Self.strip(q,"(?:좀|해|해봐|봐|해줘|해줄래|줄래|주세요|줘|줘요|줘봐|주라|해줘요|해주세요)+$")
         let stem=Self.strip(clean,"(?:키를|키|을|를|눌러|해|좀)+$")
-        if let op=Self.shortcuts[clean] ?? Self.shortcuts[stem] {
+        if let op=Self.shortcuts[clean] ?? Self.shortcuts[stem] ?? Self.shortcuts[clean.replacingOccurrences(of:"좀",with:"")] {
             action="key";key=op;return
         }
         if has("드래그|드래그앤드롭|드롭|끌어다|끌어서|끌어놓|draganddrop|drag") {
@@ -2260,7 +2366,24 @@ nonisolated struct BrowserTabs:Sendable {
         }
         throw invalid
     }
-    func request(_ body:[String:Any]?) async throws->Step{
+    /// Ask the model which visible name the user means. Nothing is pressed here: the caller
+    /// still has to find that exact text on screen and look at it again.
+    func pick(_ said:String,from names:[String]) async->String?{
+        guard whereTo != .demo,names.count>=2 else{return nil}
+        let list=names.enumerated().map{"\($0.offset+1). \($0.element)"}.joined(separator:"\n")
+        let task=Lang.korean
+            ? "사용자가 화면에서 고르려는 것: \""+String(said.prefix(60))+"\"\n아래는 지금 화면에 보이는 항목이다. 사용자가 뜻한 항목의 번호만 숫자로 답해라. 뜻이 맞는 항목이 없으면 0.\n"+list
+            : "The user wants this item on the screen: \""+String(said.prefix(60))+"\"\nBelow are the items visible now. Reply with only the number of the item the user means, or 0 if none matches.\n"+list
+        guard (try? await connect()) != nil,
+              let step=try? await request(["mode":"answer","task":String(task.prefix(790)),"history":[]],quiet:true) else{return nil}
+        let reply=step.note
+        if let m=reply.range(of:"[0-9]+",options:.regularExpression),let n=Int(reply[m]){
+            return (1...names.count).contains(n) ? names[n-1]:nil
+        }
+        let named=names.filter{reply.contains($0)}
+        return named.count==1 ? named[0]:nil
+    }
+    func request(_ body:[String:Any]?,quiet:Bool=false) async throws->Step{
         guard whereTo != .demo else {throw Failure.message("데모 모드입니다.")}
         var req=URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:body == nil ? 2:70)
         if var body{
@@ -2273,7 +2396,7 @@ nonisolated struct BrowserTabs:Sendable {
         let answerOnly=["answer","calculate"].contains(body?["mode"] as? String ?? "")
         if body?["image"] != nil || answerOnly {
             req.setValue("application/x-ndjson",forHTTPHeaderField:"Accept")
-            s=try await receive(req,answerOnly:answerOnly)
+            s=try await receive(req,answerOnly:answerOnly && !quiet)
         }else{
             let(data,res)=try await URLSession.shared.data(for:req)
             guard (res as? HTTPURLResponse)?.statusCode==200,data.count<20000 else{throw Failure.message("선택한 추론 서버를 확인해 주세요.")}
@@ -2502,9 +2625,26 @@ nonisolated struct BrowserTabs:Sendable {
             }
         }
     }
+    /// With --voice-log, every recognized sentence and what was decided about it is appended
+    /// to voice.log next to the other Relay files on this Mac. Off by default.
+    private let voiceLog=CommandLine.arguments.contains("--voice-log")
+    private func remember(_ text:String,_ intent:Intent,occupied:Bool){
+        let verdict:String
+        switch intent {
+        case .command(let value):verdict=(occupied ? "late ":"command ")+value
+        case .ignore:verdict="ignored"
+        case .halt:verdict="stop"
+        case .pause:verdict="pause"
+        }
+        let url=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Relay/voice.log")
+        let line=Data((ISO8601DateFormatter().string(from:Date())+"\t"+verdict+"\t"+text+"\n").utf8)
+        if let handle=try? FileHandle(forWritingTo:url){handle.seekToEndOfFile();handle.write(line);try? handle.close()}
+        else{try? line.write(to:url)}
+    }
     private func acceptSpeech(_ result:SpeechChannel.Decision,clip:SpeechClip,occupied:Bool){
         if result.text.isEmpty{unclear+=1;return}
         recognized+=1
+        if voiceLog{remember(result.text,result.intent,occupied:occupied)}
         switch result.intent {
         case .halt:
             dropPending()
@@ -3398,7 +3538,7 @@ nonisolated struct SpokenLine {
         return false
     }
     var broadcast:Bool{
-        has("여러분|구독|좋아요(?:와|버튼|도|를|눌러|한번)|한번씩|알림설정|시청해|시청자|댓글(?:에|로|란)|더보기란|영상이|영상에서|이번영상|다음영상|소개해|알아보겠|알려드리|알려드릴|보도록하|해볼게요|따라해보|협찬|광고를|자막제공|^자이제|아래링크를클릭|^(?:그럼|지금바로|이아래).*?(?:링크|사이트).*?(?:클릭|눌러|들어가)|^그다음.*(?:드롭|클릭|드래그).*주세요")
+        (compact.count>9 || has("(?:세요|니다|게요)$")) && has("여러분|구독|좋아요(?:와|버튼|도|를|눌러|한번)|한번씩|알림설정|시청해|시청자|댓글(?:에|로|란)|더보기란|영상이|영상에서|이번영상|다음영상|소개해|알아보겠|알려드리|알려드릴|보도록하|해볼게요|따라해보|협찬|광고를|자막제공|^자이제|아래링크를클릭|^(?:그럼|지금바로|이아래).*?(?:링크|사이트).*?(?:클릭|눌러|들어가)|^그다음.*(?:드롭|클릭|드래그).*주세요")
     }
     var narration:Bool{
         has("(?:더라|하더라|같아|거든|하잖아|했어|했어요|해봤어|봤는데|그랬어|싶어|줄게|할게|드릴게|볼게|보자|해보자|됐어|이래|잖아|던데|는데|가봐|보이네|그렇지|거야|건가|한다|한다니까|합니다|됩니다|하세요|시면|드려요|습니다|이구나|할까|줄까|을래|볼래|해야지|지마|중이야|같네|있네)$")
@@ -3462,12 +3602,20 @@ nonisolated struct SpokenLine {
             return end && validTarget ? .command(words):.ignore
         }
         let click=has("(?:눌러|클릭|클릭해)(?:줘|주세요|줘요|줄래|줄수있어|해줘|봐|봐요|봐줘|줘봐)?$")
-        if click && q.count>=4 && !has("^(?:나이|너이|이게|그게|아까|나좀|한번만|좀|아니|그냥|어디를|무엇을|뭘|어떻게|누가|왜)") {
+        if click && q.count>=3 && !has("^(?:나이|너이|이게|그게|아까|나좀|한번만|좀|아니|그냥|어디를|무엇을|뭘|어떻게|누가|왜)") {
             return .command(words)
         }
         let action=has("(?:열어|켜|꺼|닫아|띄워|실행해|들어가|접속해|입력해|써|풀어|캡처해|캡쳐해|검색해|찾아|선택해|요약해|복사해|표시해|표시|가리켜|설명해|읽어|저장해|붙여넣어|바꿔|지워|그려|이동해|옮겨|올려|내려|보여|맞춰|확대해|축소해|어디야|어딨어|어딨지|어디있어|어디에있어|위치알려|위치만알려|눌러|클릭해|번역해|정리해)(?:줘|주세요|줘요|줄래|줄래요|줄수있어|봐|봐요|봐줘|줘봐|줄수있니|해줘)?$")
         if action && (ui || has("^(?:새창|창(?:을|좀|닫아|열어|이동|옮겨|내려|올려|최소화|최대화)|메뉴|텍스트|그림|터미널|미리알림|메모|음악앱|캘린더|구글|메일앱|메시지앱|결과|전체선택)")){return .command(words)}
         if context && action && has("^(?:그거|저거|이거|거기|그옆|조금더|다시|왼쪽|오른쪽)"){return .command(words)}
+        // A short, plain request that is not addressed to someone else is for Relay.
+        // Things in the room rather than on the screen stay out.
+        let room=has("문(?:좀)?(?:열어|닫아|잠가)|^불|불좀|^문|방문|티비|텔레비전|^물|커피|이리와|저리가|조용|기다려|일어나|앉아|^나와|들어와|가져와|갖다|빌려|사줘|데려|^나좀|^나도|^말해|^대답|숙제|청소|설거지|빨래")
+        let asking=has("(?:줘|줘요|주세요|줄래|줄래요|주라|줘봐|봐줘)$")
+        let doing=has("(?:틀어|재생해|재생|멈춰|넘겨|넘어가|줄여|키워|높여|낮춰|최대화해|최소화해|만들어|닫아|들어가|들어가봐|눌러봐|가봐)$")
+        let wondering=words.trimmingCharacters(in:.whitespaces).hasSuffix("?") && !asking
+        let aside=has("^(?:나이|너이|이게|그게|아까|나좀|한번만|아니|그냥|어디를|무엇을|뭘|뭐를|어떻게|누가|왜)")
+        if !room && !wondering && !aside && (3...30).contains(q.count) && (asking || action || doing){return .command(words)}
         return .ignore
     }
 }

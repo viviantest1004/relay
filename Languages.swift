@@ -749,6 +749,7 @@ nonisolated enum Phrases {
         (#"^(.+) 창이 앞에 있는지 확인하지 못했어요\.$"#,"Could not confirm that the $1 window is in front."),
         (#"^(\d+)개 화면 반응 확인$"#,"$1 steps · screen changed"),
         (#"^(.+) 선택됨$"#,"$1 selected"),
+        (#"^‘(.+)’ 누르는 중$"#,"Pressing “$1”"),
         (#"^(.+) 그리기$"#,"Draw $1")]
     static let exact:[String:String]=[
         // status and results
@@ -757,7 +758,7 @@ nonisolated enum Phrases {
         "답변 중":"Answering","화면 읽는 중":"Reading the screen","계산 중":"Calculating","연결 중":"Connecting",
         "커서 이동":"Pointer moved","선택 확인":"Selection confirmed","이미 선택됨":"Already selected","펼침 상태 변경 확인":"Expanded state changed",
         "상태 변경 확인":"State changed","입력 위치 확인":"Field focused","앱 열림 확인":"App in front","메뉴 열림 확인":"Menu opened",
-        "새 창 확인":"New window opened","화면 변경 확인":"Screen changed","결과 미확인":"Result not confirmed","실행 안 함":"Not run",
+        "새 창 확인":"New window opened","화면 변경 확인":"Screen changed","결과 미확인":"Result not confirmed","미디어 키 보냄":"Media key sent","화면에서 비슷한 항목 찾는 중":"Looking for the closest item","실행 안 함":"Not run",
         "중단했습니다":"Stopped","여기예요.":"Here.","여기를 확인해 보세요.":"Look here.","여기에 표시했어요.":"Marked here.","새 채팅":"New chat","새 탭":"New tab",
         "드래그 앤 드롭":"Drag and drop","스크롤":"Scroll","가로 스크롤":"Horizontal scroll","길게 누르기":"Press and hold","우클릭":"Right-click",
         "휠 클릭":"Middle-click","더블 클릭":"Double-click","한 번 클릭":"Click","키 입력":"Key press","동작 완료":"Done",
