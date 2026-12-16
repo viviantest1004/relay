@@ -23,6 +23,7 @@
         <a class="opt" href="#how" data-i18n="navHow"></a>
         <a class="opt" href="#say" data-i18n="navSay"></a>
         <a href="#install" data-i18n="navInstall"></a>
+        <a class="opt" href="#models" data-i18n="navModels"></a>
         <a class="opt" href="#use" data-i18n="navUse"></a>
         <a href="https://github.com/viviantest1004/relay" rel="noopener">GitHub</a>
       </nav>
@@ -73,14 +74,15 @@
         <h2 data-i18n="sayLabel"></h2>
         <div class="body">
           <table>
-            <tr><td class="say">새 채팅 눌러 줘</td><td class="means" data-i18n="say1"></td></tr>
-            <tr><td class="say">애플 뮤직 홈</td><td class="means" data-i18n="say2"></td></tr>
-            <tr><td class="say">즐겨찾는 노래 가 봐</td><td class="means" data-i18n="say3"></td></tr>
-            <tr><td class="say">크롬에서 새 탭 열어서 유튜브 열어</td><td class="means" data-i18n="say4"></td></tr>
-            <tr><td class="say">검색 버튼 어디야?</td><td class="means" data-i18n="say5"></td></tr>
-            <tr><td class="say">아래로 세 줄 스크롤해 줘</td><td class="means" data-i18n="say6"></td></tr>
-            <tr><td class="say">12,500원의 15%</td><td class="means" data-i18n="say7"></td></tr>
+            <tr><td class="say" data-i18n="c1"></td><td class="means" data-i18n="say1"></td></tr>
+            <tr><td class="say" data-i18n="c2"></td><td class="means" data-i18n="say2"></td></tr>
+            <tr><td class="say" data-i18n="c3"></td><td class="means" data-i18n="say3"></td></tr>
+            <tr><td class="say" data-i18n="c4"></td><td class="means" data-i18n="say4"></td></tr>
+            <tr><td class="say" data-i18n="c5"></td><td class="means" data-i18n="say5"></td></tr>
+            <tr><td class="say" data-i18n="c6"></td><td class="means" data-i18n="say6"></td></tr>
+            <tr><td class="say" data-i18n="c7"></td><td class="means" data-i18n="say7"></td></tr>
           </table>
+          <p class="note" data-i18n="sayNote"></p>
         </div>
       </div>
     </section>
@@ -110,13 +112,51 @@
               <pre><code>xattr -dr com.apple.quarantine Relay.app</code></pre></li>
             <li><h3 data-i18n="st3n"></h3><p data-i18n="st3d"></p></li>
             <li><h3 data-i18n="st4n"></h3><p data-i18n="st4d"></p></li>
-            <li><h3 data-i18n="st5n"></h3><p><span data-i18n="st5d"></span> <a href="https://github.com/viviantest1004/relay#inference-engine" rel="noopener" data-i18n="st5link"></a></p></li>
+            <li><h3 data-i18n="st5n"></h3><p><span data-i18n="st5d"></span> <a href="#models" data-i18n="st5link"></a></p></li>
           </ol>
           <p class="sub" data-i18n="buildLabel"></p>
           <pre><code>git clone https://github.com/viviantest1004/relay.git
 cd relay
 ./build.command
 open Relay.app</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="models">
+      <div class="wrap">
+        <h2 data-i18n="modLabel"></h2>
+        <div class="body">
+          <p class="lead" data-i18n="modLead"></p>
+          <table class="models">
+            <tr><th data-i18n="mh1"></th><th data-i18n="mh2"></th><th data-i18n="mh3"></th></tr>
+            <tr><td data-i18n="m1j"></td><td data-i18n="m1m"></td><td data-i18n="m1w"></td></tr>
+            <tr><td data-i18n="m2j"></td><td><a href="https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16" rel="noopener">Cohere Transcribe 2.0 Nano BF16</a> · 0.94 GB</td><td data-i18n="m2w"></td></tr>
+            <tr><td data-i18n="m3j"></td><td><a href="https://huggingface.co/LiquidAI/LFM2.5-VL-3B-MLX-4bit" rel="noopener">LFM2.5-VL 3B MLX 4-bit</a> · 2.4 GB</td><td data-i18n="m3w"></td></tr>
+            <tr><td data-i18n="m4j"></td><td>qwen3.5:2b-q4_K_M · <a href="https://ollama.com" rel="noopener">Ollama</a> · 1.9 GB</td><td data-i18n="m4w"></td></tr>
+          </table>
+          <p class="note" data-i18n="modTogether"></p>
+
+          <p class="sub" data-i18n="locLabel"></p>
+          <p class="lead" data-i18n="locLead"></p>
+          <pre><code>git clone https://github.com/viviantest1004/relay.git
+cd relay
+Engine/setup.sh local</code></pre>
+          <p class="note" data-i18n="locAfter"></p>
+
+          <p class="sub" data-i18n="sshLabel"></p>
+          <ol class="steps">
+            <li><h3 data-i18n="ssh1n"></h3><p data-i18n="ssh1d"></p></li>
+            <li><h3 data-i18n="ssh2n"></h3><p data-i18n="ssh2d"></p>
+              <pre><code>git clone https://github.com/viviantest1004/relay.git
+cd relay
+Engine/setup.sh host</code></pre></li>
+            <li><h3 data-i18n="ssh3n"></h3><p data-i18n="ssh3d"></p>
+              <pre><code>echo "user@mac-mini.local" > .mini
+./Connect-Mini.command</code></pre></li>
+            <li><h3 data-i18n="ssh4n"></h3><p data-i18n="ssh4d"></p></li>
+          </ol>
+          <p class="note" data-i18n="sshNote"></p>
         </div>
       </div>
     </section>
@@ -157,7 +197,7 @@ open Relay.app</code></pre>
         <a href="https://github.com/viviantest1004/relay/releases" rel="noopener" data-i18n="releases"></a>
         <a href="https://cholab.kr/projects">cholab</a>
       </div>
-      <span>Relay 0.11.0</span>
+      <span>Relay 0.12.0</span>
     </div>
   </footer>
 <script src="/app.js"></script>

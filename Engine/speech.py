@@ -1,4 +1,4 @@
-"""Offline Korean speech recognition. All MLX calls share one thread and one Nano."""
+"""Offline speech recognition. All MLX calls share one thread and one Nano."""
 import base64
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
@@ -35,7 +35,10 @@ def _load():
     return load(str(path))
 
 
-def _decode(samples, short_retry=False):
+LANGUAGES = ('ar','de','el','en','es','fr','it','ja','ko','nl','pl','pt','vi','zh','auto')
+
+
+def _decode(samples, short_retry=False, language='ko'):
     import mlx.core as mx
     import numpy as np
     from scipy.signal import resample_poly
@@ -45,7 +48,7 @@ def _decode(samples, short_retry=False):
     if not short_retry and len(samples) <= 56000:
         buf = resample_poly(buf, 26, 25)
     mx.random.seed(7)
-    result = model.generate(buf, sample_rate=16000, language='ko',
+    result = model.generate(buf, sample_rate=16000, language=language,
                             transcript_mode='verbatim', word_timestamps=False,
                             max_tokens=min(256, 24 + len(samples) // 950))
     return result.text.strip()
@@ -123,9 +126,12 @@ def _app_name(samples, primary):
     return None
 
 
-def _recognize(samples):
+def _recognize(samples, language='ko'):
     """Use the same Nano at a slower rate only for ambiguous short speech."""
     from scipy.signal import resample_poly
+    if language != 'ko':
+        # The repairs below are for Korean sounds. Other languages are taken as transcribed.
+        return _decode(samples, language=language).strip()
     primary=normalize(_decode(samples))
     if len(samples)>56000:return primary
     compact=lambda s:re.sub(r'[\s.!?,]','',s)
@@ -176,7 +182,8 @@ def transcribe(d):
     if np.max(rms) < 0.001 or np.percentile(rms, 95) < 1.45 * np.percentile(rms, 15):
         return retry
     samples *= min(8.0, 0.90 / np.max(np.abs(samples)))
-    text = worker.submit(_recognize, samples).result(timeout=25)
+    language = d.get('lang') if d.get('lang') in LANGUAGES else 'ko'
+    text = worker.submit(_recognize, samples, language).result(timeout=25)
     ready = True
     if (not 1 <= len(text) <= 800 or re.search(r'(.{4,})\1{3}', text) or
         text.strip(' .!') in ('시청해 주셔서 감사합니다', '시청해주셔서 감사합니다', '구독과 좋아요', '자막 제공')):

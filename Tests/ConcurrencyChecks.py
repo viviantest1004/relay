@@ -3,6 +3,7 @@ screen capture or input events. The local fake server delays speech on purpose.
 --mini additionally sends one included fixture and synthetic speech to the
 already configured inference host. No command can dispatch to the desktop.
 """
+import os
 import argparse
 import base64
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -42,6 +43,8 @@ class DelayedSpeech(BaseHTTPRequestHandler):
 
 swift=(root/'Relay.swift').read_text().split('\n@main\nstruct RelayEntry {')[0]
 swift+="\n"+(root/'Execution.swift').read_text()
+swift+="\n"+(root/'Languages.swift').read_text().replace('import Foundation\n','',1)
+os.environ['RELAY_LANG']='ko'
 swift=swift.replace('        let request=RelayRequest(text)','        fatalError("speech attempted to preempt a task")\n        let request=RelayRequest(text)')
 a=swift.index('    var url:URL{URL(string:"http://127.')
 b=swift.index('\n',a)

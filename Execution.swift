@@ -20,8 +20,10 @@ struct RelayRequest {
     let original:String
     let route:Route
     let readOnly:Bool
-    init(_ raw:String) {
-        original=raw
+    init(_ typed:String) {
+        original=typed
+        // Another language is rewritten into the internal command form first. A question keeps its own words.
+        let raw=canonical(typed) ?? typed
         let q=QuickLabel.normalize(raw)
         readOnly=["표시","어디","어딨","어딘","어딨어","알려줘","설명","클릭하지","누르지","가리켜","보여줘","동그라미로","화살표로"].contains(where:q.contains)
         if q.range(of:"(?:열지|켜지|누르지|클릭하지|실행하지|접속하지|들어가지|입력하지|검색하지)(?:마|마라|말아줘|마세요|마줘)$",options:.regularExpression) != nil {route = .ignore}

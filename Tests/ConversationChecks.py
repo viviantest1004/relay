@@ -1,6 +1,7 @@
 """Run the same utterance routing as Relay without opening the microphone,
 sending audio anywhere, or creating mouse, keyboard or browser events.
 """
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -11,7 +12,10 @@ def section(start,end):
     i=source.index(start)
     return source[i:source.index(end,i)]
 
+# These checks describe a Korean user. Other languages are covered by LanguageChecks.
+os.environ["RELAY_LANG"]="ko"
 swift="import Foundation\nimport Vision\n"
+swift+=(tests.parent/"Languages.swift").read_text().replace("import Foundation\n","",1)
 swift+=section("struct Step:", "final class Panel:")
 swift+=section("nonisolated func dockGoal(", "struct Target {")
 swift+=section("nonisolated struct QuickLabel:", "func findChatControl(")

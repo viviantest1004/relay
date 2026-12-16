@@ -37,13 +37,13 @@ cat > "$app/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>studio.relay.desktop</string>
-<key>CFBundleShortVersionString</key><string>0.11.0</string>
-<key>CFBundleVersion</key><string>38</string>
+<key>CFBundleShortVersionString</key><string>0.12.0</string>
+<key>CFBundleVersion</key><string>39</string>
 <key>CFBundleName</key><string>Relay</string>
 <key>CFBundleExecutable</key><string>Relay</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSUIElement</key><true/>
-<key>NSMicrophoneUsageDescription</key><string>음성 명령을 선택한 추론 컴퓨터에서 문자로 변환합니다.</string>
+<key>NSMicrophoneUsageDescription</key><string>Spoken commands are turned into text on the inference computer you chose.</string>
 </dict></plist>
 PLIST
 if [[ -z "${RELAY_SKIP_ENGINE:-}" ]]; then
@@ -51,7 +51,7 @@ if [[ -z "${RELAY_SKIP_ENGINE:-}" ]]; then
     cp Engine/*.py "$HOME/Library/Application Support/Relay/Engine/"
 fi
 ./compile-vad.sh "$tmp/vad"
-swiftc -parse-as-library -I ThirdParty/WebRTC -import-objc-header ThirdParty/WebRTC/webrtc/common_audio/vad/include/webrtc_vad.h "$tmp/vad/libRelayVAD.a" -target arm64-apple-macosx15.0 -default-isolation MainActor -O Relay.swift Execution.swift -o "$app/MacOS/Relay"
+swiftc -parse-as-library -I ThirdParty/WebRTC -import-objc-header ThirdParty/WebRTC/webrtc/common_audio/vad/include/webrtc_vad.h "$tmp/vad/libRelayVAD.a" -target arm64-apple-macosx15.0 -default-isolation MainActor -O Relay.swift Execution.swift Languages.swift -o "$app/MacOS/Relay"
 codesign --force --sign "$identity" --timestamp=none Relay.app
 codesign --verify --strict Relay.app
 echo "Built $PWD/Relay.app"

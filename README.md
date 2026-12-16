@@ -6,23 +6,35 @@ Speech recognition and screen understanding run on models you host yourself, eit
 
 Website: <https://relay.cholab.kr> · Download: [latest release](https://github.com/viviantest1004/relay/releases/latest)
 
-> Relay's interface and its voice command grammar are Korean. The examples below show the Korean phrase with an English gloss.
-
 ## What you can ask for
 
-| Request | Example |
-|---|---|
-| Click something by its visible name | `새 채팅 눌러 줘` (press New chat) |
-| Go to a place inside an app | `애플 뮤직 홈` then `즐겨찾는 노래 가 봐` (Apple Music Home, then Favorite Songs) |
-| Open an app or bring its window forward | `크롬 열어` (open Chrome) |
-| Open a site in a named browser | `크롬에서 새 탭 열어서 유튜브 열어` (new Chrome tab, open YouTube) |
-| Point without clicking | `검색 버튼 어디야?` (where is the Search button?) |
-| Double click, right click, hover, press and hold | `보고서 더블 클릭` |
-| Drag and drop, scroll | `Lime을 Plum으로 드래그해 줘`, `아래로 세 줄 스크롤해 줘` |
-| Keyboard actions | `전체 선택`, `복사해 줘`, `다음 탭` |
-| Short questions and arithmetic | `1000그램은 몇 킬로그램이야?`, `12,500원의 15%` |
+| Request | In English | In Korean |
+|---|---|---|
+| Click something by its visible name | `click New chat` | `새 채팅 눌러 줘` |
+| Go to a place inside an app | `in Apple Music, click Home` | `애플 뮤직 홈`, then `즐겨찾는 노래 가 봐` |
+| Open an app or bring its window forward | `open Chrome` | `크롬 열어` |
+| Open a site in a named browser | `open a new tab in Chrome and go to youtube` | `크롬에서 새 탭 열어서 유튜브 열어` |
+| Point without clicking | `where is the Search button?` | `검색 버튼 어디야?` |
+| Double click, right click, hover | `double-click Report` | `보고서 더블 클릭` |
+| Drag and drop, scroll | `drag Lime to Plum`, `scroll down 3 lines` | `Lime을 Plum으로 드래그해 줘`, `아래로 세 줄 스크롤해 줘` |
+| Keyboard actions | `select all`, `copy that`, `next tab` | `전체 선택`, `복사해 줘`, `다음 탭` |
+| Short questions and arithmetic | `how many kilograms is 1000 grams?` | `1000그램은 몇 킬로그램이야?`, `12,500원의 15%` |
 
 Press **Esc twice** quickly to stop the current task and listening. Closing the panel ends the task, the microphone and every on-screen mark.
+
+## Languages
+
+Relay follows the system language. You can pick another one in the host menu under **Language**.
+
+| Part | Languages |
+|---|---|
+| Typed and spoken instructions | Korean, English, Japanese, Chinese, Spanish, French, German, Portuguese, Italian, Dutch, Polish, Russian, Turkish, Vietnamese, Indonesian, Arabic, Greek, Hindi, Thai |
+| Speech recognition | the 14 languages of the speech model: Arabic, German, Greek, English, Spanish, French, Italian, Japanese, Korean, Dutch, Polish, Portuguese, Vietnamese, Chinese. For any other language the model is left to detect it |
+| Text read from the screen | the chosen language plus English, using the text recognition built into macOS. It has no Greek |
+| Panel and messages | Korean or English |
+| Answers to questions | the chosen language, as far as the model you host can write it |
+
+The name of the thing to press is always taken as you gave it, so `click 新しいチャット` works in any language. Korean has the widest set of phrasings; the other languages cover clicking, pointing, opening, scrolling, new tab, the common keys, stop and greetings, and anything else is passed to the model.
 
 ## How it works
 
@@ -69,7 +81,7 @@ The inference host is reached through an SSH tunnel on `127.0.0.1:17862`. The lo
 - Apple silicon Mac, macOS 15.2 or later
 - Xcode command line tools (Swift 6) to build
 - Screen Recording, Accessibility and Microphone permission for Relay
-- For speech and screen questions: the inference engine described below
+- For speech and screen questions: the models described under [Models](#models)
 
 ## Install
 
@@ -102,18 +114,79 @@ echo "<SHA-1 of the certificate>" > .signing
 
 The script checks that the certificate is present and not revoked before it builds.
 
-### Inference engine
+## Models
 
-The engine is the Python code in `Engine/`. It is not packaged yet; it expects this layout under `~/Library/Application Support/Relay/` on the machine that runs the models:
+Clicking a control by its visible name needs no model: the screen is read with the text recognition built into macOS. Everything else runs in one small engine process, on the computer you pick in Relay's host menu.
+
+| Job | Model | Size | Runs on |
+|---|---|---|---|
+| Reading text on the screen | Apple Vision (part of macOS) | nothing to download | always this Mac |
+| Speech to text | [Cohere Transcribe 2.0 Nano, BF16](https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16) | 0.94 GB | the chosen host |
+| Screen understanding and answers, on a second Mac | [LFM2.5-VL 3B, MLX 4-bit](https://huggingface.co/LiquidAI/LFM2.5-VL-3B-MLX-4bit) | 2.4 GB | host **Mac mini** |
+| Screen understanding and answers, on this Mac | `qwen3.5:2b-q4_K_M` through [Ollama](https://ollama.com) | 1.9 GB | host **This Mac** |
+
+So two models run together: the speech model and one screen model, both loaded by the same engine. With **This Mac** the engine listens on `127.0.0.1:17863` and talks to Ollama on `127.0.0.1:11434`. With **Mac mini** it listens on `127.0.0.1:17862` of the other Mac and is reached through an SSH tunnel. The engine never listens on a network address.
+
+Use a second Mac if you have one. The 3B vision model is more exact on icon-only targets, and the Mac you work on stays free.
+
+### Set up this Mac
+
+```bash
+git clone https://github.com/viviantest1004/relay.git
+cd relay
+Engine/setup.sh local
+```
+
+The script creates a Python environment, downloads the speech model, copies the engine and pulls the Ollama model. Install Ollama first. Everything goes to `~/Library/Application Support/Relay/`:
 
 | Path | Contents |
 |---|---|
-| `Engine/` | the files from this repository's `Engine/` (copied by `build.command`) |
-| `venv/` (this Mac) or `.venv/` (inference host) | Python environment with `mlx`, `mlx-vlm`, `mlx-audio`, `numpy`, `scipy`, `Pillow` |
-| `nano-bf16/` | [Cohere Transcribe 2.0 Nano, BF16](https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-bf16) |
-| `lfm-mlx-4bit/` | [LFM2.5-VL 3B, MLX 4-bit](https://huggingface.co/LiquidAI/LFM2.5-VL-3B-MLX-4bit) (inference host) |
+| `Engine/` | `engine.py`, `speech.py`, `vision.py`, `protocol.py`, `calculator.py` |
+| `venv/` | Python with `mlx`, `mlx-audio`, `numpy`, `scipy`, `Pillow` |
+| `nano-bf16/model/` | the speech model |
 
-For a second Mac, put its address in a `.mini` file (`user@address`) and run `Connect-Mini.command`. It copies the engine, starts it and opens the tunnel. Then pick **Mac mini** in Relay's host menu. For a single Mac, install [Ollama](https://ollama.com), pull `qwen3.5:2b-q4_K_M`, and pick **이 Mac** (this Mac).
+Then pick **This Mac** in the host menu. Relay starts and stops the engine itself.
+
+### Use a second Mac over SSH
+
+On the Mac that will run the models (a Mac mini, for example):
+
+1. Turn on **System Settings → General → Sharing → Remote Login**.
+2. Install the models:
+
+```bash
+git clone https://github.com/viviantest1004/relay.git
+cd relay
+Engine/setup.sh host
+```
+
+This fills `~/Library/Application Support/Relay/` on that Mac:
+
+| Path | Contents |
+|---|---|
+| `.venv/` | Python with `mlx`, `mlx-vlm`, `mlx-audio`, `numpy`, `scipy`, `Pillow` |
+| `nano-bf16/model/` | the speech model |
+| `lfm-mlx-4bit/` | the vision model |
+
+On the Mac you work on, in the repository folder:
+
+```bash
+echo "user@mac-mini.local" > .mini
+./Connect-Mini.command
+```
+
+`.mini` holds the SSH login of the other Mac and is not tracked by git. `Connect-Mini.command` copies the current engine files over SSH, starts the engine there, waits until both models are loaded, and keeps a tunnel from `127.0.0.1:17862` on this Mac to the same port on the other one. Then pick **Mac mini** in the host menu. Audio and screenshots travel only inside that SSH connection.
+
+If the connection drops, for example after sleep, run `Connect-Mini.command` again. To skip the password prompt, install your key once with `ssh-copy-id user@mac-mini.local`.
+
+### Settings
+
+| Variable | Meaning |
+|---|---|
+| `RELAY_MINI` | SSH login of the inference host, instead of the `.mini` file |
+| `RELAY_MODEL` | Ollama model for **This Mac** (default `qwen3.5:2b-q4_K_M`) |
+| `RELAY_HOME` | where `setup.sh` installs (default `~/Library/Application Support/Relay`) |
+| `RELAY_LANG` | language code that overrides the menu, for example `en` |
 
 ## Privacy
 
@@ -131,6 +204,7 @@ python3 -B Tests/ConversationChecks.py
 python3 -B Tests/ScreenChecks.py
 python3 -B Tests/EngineChecks.py
 python3 -B Tests/PlaybackChecks.py
+python3 -B Tests/LanguageChecks.py
 # these two need a running inference host
 python3 -B Tests/ConcurrencyChecks.py --mini
 python3 -B Tests/VoiceChecks.py --host mini
@@ -141,7 +215,7 @@ The suites compile parts of the Swift source into small harnesses. They cover co
 
 ## Status
 
-Version 0.11.0, build 38. Measured on an M2 MacBook (2940×1912 display) with an M4 Mac mini as inference host:
+Version 0.12.0, build 39. Measured on an M2 MacBook (2940×1912 display) with an M4 Mac mini as inference host:
 
 | Measurement | Result |
 |---|---|
@@ -150,11 +224,13 @@ Version 0.11.0, build 38. Measured on an M2 MacBook (2940×1912 display) with an
 | The confirming look before a click | about 120 ms |
 | Apple Music, Home ↔ Favorite Songs, five commands in a row | 0.5–1.6 s per command, every selection confirmed; the previous build needed about 4 s for the first one |
 | Dock: System Settings | 0.26 s, app confirmed in front |
-| Regression suites | 7 of 7 pass |
+| Regression suites | 8 of 8 pass |
 
 Known limits:
 
 - Only the main display is watched.
+- Languages other than Korean were checked with typed text and synthetic cases only: 116 phrases in 18 languages. Speech in those languages has not been tried with a real voice, and answers in them depend on the model you host.
+- `Engine/setup.sh host` has not been run on a freshly installed Mac.
 - Targets are found by visible text first. Icon-only controls go through the vision model, which is slower and less exact.
 - Some apps ignore input that does not come from the real pointer, or come to the front when they receive it.
 - Speech recognition accuracy on a real microphone in a noisy room has not been measured. The voice tests use synthetic speech.
@@ -166,6 +242,7 @@ Known limits:
 | Path | What it is |
 |---|---|
 | `Relay.swift` | panel UI, screen stream, text reading and target scoring, request parsing, input, voice front end |
+| `Languages.swift` | instructions in other languages, the language setting, English panel text |
 | `Execution.swift` | one request from start to finish: routing, the continuous screen index, the look before a click, result checks |
 | `Engine/` | inference server: speech, vision, calculator, action protocol |
 | `Tests/` | regression suites and synthetic screens |

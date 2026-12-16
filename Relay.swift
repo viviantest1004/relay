@@ -308,7 +308,7 @@ nonisolated func dockGoal(_ raw:String)->String?{
     guard !q.contains("말고"),!q.contains("하지마"),!q.contains("누르지") else{return nil}
     let clean=q.replacingOccurrences(of:"^(?:그|지금|맨아래|하단|밑에있는|아래에있는|화면아래|화면하단|독바|도크|독|dock|의|에서|에있는|있는|좀)+",with:"",options:.regularExpression)
         .replacingOccurrences(of:"(?:앱|아이콘|버튼|을|를|좀|한번|딱|만|클릭|눌러|누르라고|누르라니까|눌러달라고|하라고|열어|켜|실행|해|봐|줘|주세요|줄래|줘요|위치|표시|어디야|어딨어|찾아|가리켜)+$",with:"",options:.regularExpression)
-    if ["설정","시스템설정","시스템환경설정","systemsettings","톱니바퀴","환경설정","세팅"].contains(clean){return "시스템설정"}
+    if ["설정","시스템설정","시스템환경설정","systemsettings","settings","systempreferences","톱니바퀴","환경설정","세팅"].contains(clean){return "시스템설정"}
     guard q.contains("도크") || q.contains("독바") || q.contains("dock") || q.hasPrefix("독에") else{return nil}
     return ["크롬":"googlechrome","구글크롬":"googlechrome","사파리":"safari","파인더":"finder","챗지피티":"chatgpt"].first(where:{$0.key==clean})?.value ?? clean
 }
@@ -991,6 +991,22 @@ extension LiveWindow {
 }
 
 nonisolated struct QuickLabel:Sendable{
+    /// Languages read from the screen, most likely first. Set from the user's language at launch.
+    nonisolated(unsafe) static var languages=["ko-KR","en-US"]
+    /// A control with one of these names is never pressed from its name alone, in any language.
+    static let guarded=["삭제","결제","구매","보내기","전송","승인","허용","인증","로그인","제출","동의","공유","게시",
+        "delete","submit","allow","purchase","send","buy","pay","approve","signin","login","publish","post","share","agree","confirm","remove",
+        "削除","支払","購入","送信","承認","許可","認証","ログイン","提出","同意","共有","投稿",
+        "删除","刪除","支付","付款","购买","購買","发送","發送","傳送","批准","允许","允許","验证","驗證","登录","登入","提交","分享","发布","發布",
+        "eliminar","borrar","pagar","comprar","enviar","aprobar","permitir","iniciarsesión","publicar","compartir","aceptar",
+        "supprimer","payer","acheter","envoyer","approuver","autoriser","connexion","seconnecter","publier","partager","accepter",
+        "löschen","bezahlen","kaufen","senden","genehmigen","erlauben","anmelden","veröffentlichen","teilen","zustimmen",
+        "excluir","apagar","aprovar","entrar","compartilhar","aceitar","elimina","paga","acquista","invia","approva","consenti","accedi","pubblica","condividi","accetta",
+        "verwijderen","betalen","kopen","verzenden","toestaan","inloggen","delen","usuń","zapłać","kup","wyślij","zezwól","zalogujsię","udostępnij",
+        "удалить","оплатить","купить","отправить","разрешить","войти","опубликовать","поделиться","принять",
+        "sil","öde","satınal","gönder","izinver","girişyap","paylaş","xóa","thanhtoán","mua","gửi","chophép","đăngnhập","chiasẻ",
+        "hapus","bayar","beli","kirim","izinkan","masuk","bagikan","حذف","ادفع","شراء","إرسال","سماح","تسجيلالدخول","مشاركة",
+        "διαγραφή","πληρωμή","αγορά","αποστολή","σύνδεση","हटाएं","भुगतान","खरीदें","भेजें","लॉगिन","ลบ","ชำระเงิน","ซื้อ","ส่ง","เข้าสู่ระบบ","แชร์"]
     let name:String
     let click:Bool
     let wantsMenu:Bool
@@ -1014,7 +1030,7 @@ nonisolated struct QuickLabel:Sendable{
         label=label.replacingOccurrences(of:"(?:옆에있는|옆의|옆|아래쪽|아래|드롭다운|드랍다운|펼침|화살표|메뉴|항목|버튼|탭|(?:이?라고)?(?:적힌|적혀있는|써진|써있는|쓰여있는|돼있는|되어있는)(?:거|곳|데)?|이라는|라는|이라고된|라고된|을|를|버튼이|좀)+$",with:"",options:.regularExpression)
         if label.hasSuffix("두번") || label.hasSuffix("더블") || goal.contains("우클릭"){return nil}
         guard (1...38).contains(label.count) else{return nil}
-        if click && ["삭제","결제","구매","보내기","전송","승인","허용","인증","로그인","제출","동의","공유","게시","delete","submit","allow","purchase","send"].contains(where:label.contains){return nil}
+        if click && Self.guarded.contains(where:label.contains){return nil}
         name=Self.canonical(label)
         descriptive=wantsField || (open && !wantsMenu) || ["이거","그거","저거","여기","저기","거기","이것","저것","그것"].contains(label) || ["아이콘","모양","생긴","처럼","색깔","빨간","파란","하얀","까만","초록","옆에","두번째","세번째","첫번째","번째","더블클릭","우클릭","위치에","보이는","그림","기호","점세개","톱니","마우스","커서"].contains(where:label.contains)
     }
@@ -1049,7 +1065,7 @@ nonisolated struct QuickLabel:Sendable{
         guard !Task.isCancelled,let tile=image.cropping(to:region) else{return []}
         return autoreleasepool{
             let req=VNRecognizeTextRequest()
-            req.recognitionLanguages=fast ? ["en-US"]:["ko-KR","en-US"]
+            req.recognitionLanguages=fast ? ["en-US"]:QuickLabel.languages
             req.usesLanguageCorrection=false
             req.recognitionLevel=fast ? .fast:.accurate
             req.minimumTextHeight=0.005
@@ -1291,7 +1307,7 @@ nonisolated struct QuickLabel:Sendable{
     }
     func matches(_ img:CGImage)->[CGPoint] {
         let req=VNRecognizeTextRequest()
-        req.recognitionLevel = .accurate;req.recognitionLanguages=["ko-KR","en-US"];req.usesLanguageCorrection=false
+        req.recognitionLevel = .accurate;req.recognitionLanguages=QuickLabel.languages;req.usesLanguageCorrection=false
         do{try VNImageRequestHandler(cgImage:img).perform([req])}catch{return []}
         var hits=[CGPoint]()
         for row in req.results ?? []{
@@ -1329,7 +1345,7 @@ nonisolated struct SidebarText {
     }
     static func read(_ image:CGImage,_ size:CGSize)->CGPoint?{
         let req=VNRecognizeTextRequest()
-        req.recognitionLanguages=["ko-KR","en-US"];req.usesLanguageCorrection=false
+        req.recognitionLanguages=QuickLabel.languages;req.usesLanguageCorrection=false
         do{try VNImageRequestHandler(cgImage:image).perform([req])}catch{return nil}
         let rows:[SidebarText]=(req.results ?? []).compactMap{item in
             guard let c=item.topCandidates(1).first else{return nil}
@@ -1580,6 +1596,22 @@ nonisolated struct VisibleRequest:Sendable {
     }
 }
 
+/// An instruction in another language, rewritten into the form the rules above read.
+/// Korean, and anything that is not a known instruction, comes back as nil.
+nonisolated func canonical(_ raw:String)->String?{
+    guard let (called,parsed)=Lingua.parse(raw) else{return nil}
+    let body:String
+    switch parsed {
+    case .text(let text):body=text
+    case .go(let place):
+        let open=place+" 열어 줘"
+        body=WebNavigation(open) != nil || ApplicationRequest(open) != nil ? open:place+" 눌러 줘"
+    case .scoped(let app,let label,let plain):
+        body=ApplicationRequest(app+" 열어") != nil ? app+"에서 "+label+" 눌러 줘":plain
+    }
+    return called ? "relay, "+body:body
+}
+
 /// Track attempts separately from changes that were actually observed.
 struct ProgressLog {
     var observed=[String]()
@@ -1776,11 +1808,13 @@ nonisolated struct BriefQuery {
         followup=follow
         var immediate:String?
         if has("^(지금|현재|오늘|오늘은|지금은)?(몇시|시간|현재시간|몇시몇분)(이야|야|지|야지|예요|인가요|알려줘|알려주세요|좀알려줘)?$"){
-            let df=DateFormatter();df.locale=Locale(identifier:"ko_KR");df.dateFormat="a h시 mm분"
-            immediate=df.string(from:now)+"이에요."
+            let df=DateFormatter()
+            if Lang.korean{df.locale=Locale(identifier:"ko_KR");df.dateFormat="a h시 mm분";immediate=df.string(from:now)+"이에요."}
+            else{df.locale=Locale(identifier:Lang.code);df.timeStyle = .short;df.dateStyle = .none;immediate=df.string(from:now)}
         }else if has("^(오늘|오늘은|지금|현재)?(날짜|며칠|무슨요일|몇월며칠)(이야|야|지|예요|인가요|알려줘|알려주세요)?$"){
-            let df=DateFormatter();df.locale=Locale(identifier:"ko_KR");df.dateFormat="M월 d일 EEEE"
-            immediate=df.string(from:now)+"이에요."
+            let df=DateFormatter()
+            if Lang.korean{df.locale=Locale(identifier:"ko_KR");df.dateFormat="M월 d일 EEEE";immediate=df.string(from:now)+"이에요."}
+            else{df.locale=Locale(identifier:Lang.code);df.dateStyle = .full;df.timeStyle = .none;immediate=df.string(from:now)}
         }else if has("^(독에있는|도크의|dock의|dock에있는)?(시스템)?설정(버튼|아이콘)?(을|를)?(누르면|클릭하면|열면)"){
             immediate="Mac의 시스템 설정이 열려요."
         }else if has("^새채팅(버튼|아이콘)?(을|를)?(누르면|클릭하면)"){
@@ -1902,7 +1936,7 @@ struct EscapePair{
 }
 enum Failure:LocalizedError{
     case message(String)
-    var errorDescription:String?{switch self{case .message(let text):return text}}
+    var errorDescription:String?{switch self{case .message(let text):return L(text)}}
 }
 /// Inspect browser chrome only. Never descend into page contents or collect
 /// browsing history. Discard field text after comparing the destination host.
@@ -2093,7 +2127,8 @@ nonisolated struct BrowserTabs:Sendable {
         expiry?.cancel();expiry=nil;overlay.orderOut(nil)
         canvas.tool=nil;canvas.note="";canvas.stroke=nil;canvas.answering=false;canvas.setAccessibilityLabel(nil);overlay.ignoresMouseEvents=true
     }
-    func show(_ msg:String,_ stroke:Stroke?=nil,seconds:Double=4,answer:Bool=false){
+    func show(_ text:String,_ stroke:Stroke?=nil,seconds:Double=4,answer:Bool=false){
+        let msg=L(text)
         expiry?.cancel();expiry=nil
         canvas.tool=nil;overlay.ignoresMouseEvents=true
         canvas.answering=answer;canvas.contrast=contrast;canvas.stroke=stroke;canvas.note=msg
@@ -2118,7 +2153,7 @@ nonisolated struct BrowserTabs:Sendable {
     func beginDrawing(_ tool:Ink){
         dropPending();relayPanel.releaseKeyboard();cancel();drawing=true;relayPanel.orderOut(nil)
         canvas.tool=tool;canvas.contrast=contrast
-        canvas.note="드래그해서 "+tool.title+" 표시  ·  우클릭으로 취소"
+        canvas.note=Lang.korean ? "드래그해서 "+tool.title+" 표시  ·  우클릭으로 취소":"Drag to draw "+L(tool.title).lowercased()+"  ·  right-click to cancel"
         overlay.ignoresMouseEvents=false;overlay.invalidateCursorRects(for:canvas);overlay.orderFrontRegardless()
     }
     func finishDrawing(){
@@ -2230,6 +2265,7 @@ nonisolated struct BrowserTabs:Sendable {
         var req=URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:body == nil ? 2:70)
         if var body{
             body["role"]=whereTo.rawValue
+            if !Lang.korean{body["lang"]=Lang.code;body["language"]=Lang.name}
             req.httpMethod="POST";req.setValue("application/json",forHTTPHeaderField:"Content-Type")
             req.httpBody=try JSONSerialization.data(withJSONObject:body)
         }
@@ -2280,7 +2316,7 @@ nonisolated struct BrowserTabs:Sendable {
         outcome(hold ? "needs_input":"response")
         busy=false;status=text;hidePointer()
         if hold {expanded=true}
-        if text=="직접 인증한 뒤 계속을 눌러 주세요." {verification=activeGoal;pause();expanded=true}
+        if text=="직접 인증한 뒤 계속을 눌러 주세요." || text==L("직접 인증한 뒤 계속을 눌러 주세요.") {verification=activeGoal;pause();expanded=true}
         relayPanel.orderFrontRegardless()
         show(text,shape,seconds:max(hold ? 8 : shape == nil ? 4:6,min(45,Double(text.count)/9)))
     }
@@ -2297,15 +2333,21 @@ nonisolated struct BrowserTabs:Sendable {
     // Only active voice should look like an unfinished utterance.
     var voiceState:String {
         guard recording else{return "Relay"}
-        if waitingForSpeechServer{return "음성 다시 연결 중"}
-        if speaking{return "듣는 중"}
-        return hearing ? "인식 중":"마이크 켜짐"
+        if waitingForSpeechServer{return L("음성 다시 연결 중")}
+        if speaking{return L("듣는 중")}
+        return L(hearing ? "인식 중":"마이크 켜짐")
     }
     var barTitle:String{
-        if busy{return String(status.prefix(20))}
-        if !completion.isEmpty{return completion}
+        if busy{return String(L(status).prefix(Lang.korean ? 20:26))}
+        if !completion.isEmpty{return L(completion)}
         return voiceState
     }
+    /// "system", or a language code. Changing it takes effect at once.
+    @Published var language=Lang.saved {didSet{
+        Lang.choose(language)
+        QuickLabel.languages=Lang.reading
+        screenFeed?.indexer?.forget(CGRect(x:0,y:0,width:100000,height:100000))
+    }}
     @Published var lastHeard=""
     var lastBuffer=0.0
     var voiceSegments=0,recognized=0,commands=0,clipMs=0,unmatched=0,unclear=0,forcedClips=0
@@ -2363,9 +2405,15 @@ nonisolated struct BrowserTabs:Sendable {
         let dir=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Relay")
         if let bytes=try? JSONSerialization.data(withJSONObject:data){try? bytes.write(to:dir.appendingPathComponent("permissions.json"),options:.atomic)}
         if display{
-            let note="화면 기록 "+(screen ? "허용":"필요")+"  ·  손쉬운 사용 "+(ax ? "허용":"필요")+"  ·  마이크 "+(audio == .authorized ? "허용":"미허용")
-            let mode=filterPlayback ? (recording ? (playback?.active==true ? "작동 중":"연결 중"):"마이크를 켜면 시작"):"꺼짐"
-            show(note+"  ·  재생음 필터 "+mode,seconds:6)
+            if Lang.korean{
+                let note="화면 기록 "+(screen ? "허용":"필요")+"  ·  손쉬운 사용 "+(ax ? "허용":"필요")+"  ·  마이크 "+(audio == .authorized ? "허용":"미허용")
+                let mode=filterPlayback ? (recording ? (playback?.active==true ? "작동 중":"연결 중"):"마이크를 켜면 시작"):"꺼짐"
+                show(note+"  ·  재생음 필터 "+mode,seconds:6)
+            }else{
+                let note="Screen Recording "+(screen ? "allowed":"needed")+"  ·  Accessibility "+(ax ? "allowed":"needed")+"  ·  Microphone "+(audio == .authorized ? "allowed":"not allowed")
+                let mode=filterPlayback ? (recording ? (playback?.active==true ? "on":"connecting"):"starts with the microphone"):"off"
+                show(note+"  ·  playback filter "+mode,seconds:6)
+            }
         }
     }
     func privacy(_ service:String){
@@ -3271,7 +3319,9 @@ actor SpeechChannel{
         var req=URLRequest(url:url,timeoutInterval:12)
         req.httpMethod="POST"
         req.setValue("application/json",forHTTPHeaderField:"Content-Type")
-        req.httpBody=try JSONSerialization.data(withJSONObject:["role":role,"audio":wav(clip.samples).base64EncodedString()])
+        var body=["role":role,"audio":wav(clip.samples).base64EncodedString()]
+        if !Lang.korean{body["lang"]=Lang.speech}
+        req.httpBody=try JSONSerialization.data(withJSONObject:body)
         let (data,res)=try await transport.data(for:req)
         try Task.checkCancellation()
         guard (res as? HTTPURLResponse)?.statusCode==200,data.count<20000 else{throw URLError(.badServerResponse)}
@@ -3292,8 +3342,12 @@ nonisolated struct SpokenLine {
     let compact:String
     let called:Bool
     let quoted:Bool
+    /// What was heard, when it was not Korean. A recognized instruction is carried in `raw` in the internal form.
+    let heard:String?
     init(_ transcript:String){
-        let t=String(transcript.prefix(800)).precomposedStringWithCompatibilityMapping.trimmingCharacters(in:.whitespacesAndNewlines)
+        let spoken=String(transcript.prefix(800)).precomposedStringWithCompatibilityMapping.trimmingCharacters(in:.whitespacesAndNewlines)
+        heard=Lang.korean ? nil:spoken
+        let t=(Lang.korean ? nil:canonical(spoken)) ?? spoken
         raw=t.replacingOccurrences(of:#"(클릭해|눌러|열어|표시해|꺼|켜)\s*주어(?=[.!? ]*$)"#,with:"$1 줘",options:.regularExpression)
         let prefix=#"^(?:야[\s,]*)?(?:릴레이씨|릴레이야?|릴레야|relay)(?!가[\s,]|는|를|한테|에게|라고|에서|로[\s,]|의|라는|같은|이란|에다|랑|하고)[, .!?~…]*"#
         words=raw.replacingOccurrences(of:prefix,with:"",options:[.regularExpression,.caseInsensitive])
@@ -3365,6 +3419,8 @@ nonisolated struct SpokenLine {
         }
         let q=compact
         guard q.count>=2,!apart,!broadcast,!strayLead else{return .ignore}
+        // Without the wake word, a long sentence or one that reads like narration is not for Relay.
+        if let heard,Lingua.overheard(heard) || heard.split(whereSeparator:{$0.isWhitespace}).count>9{return .ignore}
         if BriefQuery.greeting(words) != nil{
             return has("^(?:안녕|안뇽|안녕하세요|안녕하십니까|안녕하시오|안녕하세용|안녕릴레이야?|내말잘들려|내말들려|내목소리들려|제말들리세요|내말들리니|마이크테스트|음성인식테스트|테스트하나둘셋)$") ? .command(words):.ignore
         }
@@ -3528,48 +3584,52 @@ struct Bar:View {
     @ObservedObject var d:Desk
     var settings:some View{
         Menu{
-            Picker("처리 위치",selection:Binding(get:{d.whereTo},set:{d.switchTo($0)})){
-                ForEach(Destination.allCases,id:\.self){dest in Text(dest.title).tag(dest)}
+            Picker(L("처리 위치"),selection:Binding(get:{d.whereTo},set:{d.switchTo($0)})){
+                ForEach(Destination.allCases,id:\.self){dest in Text(L(dest.title)).tag(dest)}
             }.pickerStyle(.inline)
+            Picker(L("언어"),selection:$d.language){
+                Text(L("시스템 설정 따름")).tag("system")
+                ForEach(Lang.menu,id:\.0){item in Text(item.1).tag(item.0)}
+            }
             Divider()
-            Toggle("Mac 재생음 걸러내기",isOn:$d.filterPlayback)
-            Toggle("인식한 문장 표시",isOn:$d.captions)
-            Button("위치 초기화"){placePanel(reset:true)}
-            Picker("투명도",selection:$d.opacity){
-                Text("매우 높음").tag(0.32);Text("높음").tag(0.47);Text("보통").tag(0.73);Text("낮음").tag(0.95)
+            Toggle(L("Mac 재생음 걸러내기"),isOn:$d.filterPlayback)
+            Toggle(L("인식한 문장 표시"),isOn:$d.captions)
+            Button(L("위치 초기화")){placePanel(reset:true)}
+            Picker(L("투명도"),selection:$d.opacity){
+                Text(L("매우 높음")).tag(0.32);Text(L("높음")).tag(0.47);Text(L("보통")).tag(0.73);Text(L("낮음")).tag(0.95)
             }
-            Picker("안내 스타일",selection:$d.contrast){
-                ForEach(Contrast.allCases,id:\.self){c in Text(c.rawValue).tag(c)}
+            Picker(L("안내 스타일"),selection:$d.contrast){
+                ForEach(Contrast.allCases,id:\.self){c in Text(L(c.rawValue)).tag(c)}
             }
-            Picker("커서 속도",selection:$d.speed){
-                Text("빠르게").tag(0.02);Text("보통").tag(0.085);Text("천천히").tag(0.4)
+            Picker(L("커서 속도"),selection:$d.speed){
+                Text(L("빠르게")).tag(0.02);Text(L("보통")).tag(0.085);Text(L("천천히")).tag(0.4)
             }
-            Menu("권한"){
-                Button("현재 상태 확인"){d.permissions(display:true)}
-                Button("화면 기록 설정 열기"){d.privacy("ScreenCapture")}
-                Button("손쉬운 사용 설정 열기"){d.privacy("Accessibility")}
-                Button("마이크 설정 열기"){d.privacy("Microphone")}
+            Menu(L("권한")){
+                Button(L("현재 상태 확인")){d.permissions(display:true)}
+                Button(L("화면 기록 설정 열기")){d.privacy("ScreenCapture")}
+                Button(L("손쉬운 사용 설정 열기")){d.privacy("Accessibility")}
+                Button(L("마이크 설정 열기")){d.privacy("Microphone")}
             }
-            Button("마지막 음성 수정"){d.input=d.lastHeard;d.expanded=true}.disabled(d.lastHeard.isEmpty || !d.input.isEmpty)
-            Menu("계산기"){
-                Button("새 계산"){d.expanded=true;d.input="계산 ";DispatchQueue.main.asyncAfter(deadline:.now()+0.15){if let field=relayPanel.commandField{relayPanel.beginTyping(field);field.currentEditor()?.selectedRange=NSRange(location:field.stringValue.utf16.count,length:0)}}}.disabled(d.busy || !d.input.isEmpty)
-                Button("이어서 계산"){d.expanded=true;d.input="거기에 ";DispatchQueue.main.asyncAfter(deadline:.now()+0.15){if let field=relayPanel.commandField{relayPanel.beginTyping(field);field.currentEditor()?.selectedRange=NSRange(location:field.stringValue.utf16.count,length:0)}}}.disabled(d.busy || !d.input.isEmpty || d.lastNumber.isEmpty)
-                Button("마지막 결과 보기"){d.show(d.lastCalculation,seconds:6,answer:true)}.disabled(d.lastCalculation.isEmpty)
-                Button("계산 결과 복사"){let p=NSPasteboard.general;p.clearContents();p.setString(d.lastNumber,forType:.string);d.show("숫자를 복사했어요.",seconds:1.5)}.disabled(d.lastNumber.isEmpty)
-                Button("계산 결과 지우기"){d.clearCalculation()}.disabled(d.busy || d.lastNumber.isEmpty)
+            Button(L("마지막 음성 수정")){d.input=d.lastHeard;d.expanded=true}.disabled(d.lastHeard.isEmpty || !d.input.isEmpty)
+            Menu(L("계산기")){
+                Button(L("새 계산")){d.expanded=true;d.input="계산 ";DispatchQueue.main.asyncAfter(deadline:.now()+0.15){if let field=relayPanel.commandField{relayPanel.beginTyping(field);field.currentEditor()?.selectedRange=NSRange(location:field.stringValue.utf16.count,length:0)}}}.disabled(d.busy || !d.input.isEmpty)
+                Button(L("이어서 계산")){d.expanded=true;d.input="거기에 ";DispatchQueue.main.asyncAfter(deadline:.now()+0.15){if let field=relayPanel.commandField{relayPanel.beginTyping(field);field.currentEditor()?.selectedRange=NSRange(location:field.stringValue.utf16.count,length:0)}}}.disabled(d.busy || !d.input.isEmpty || d.lastNumber.isEmpty)
+                Button(L("마지막 결과 보기")){d.show(d.lastCalculation,seconds:6,answer:true)}.disabled(d.lastCalculation.isEmpty)
+                Button(L("계산 결과 복사")){let p=NSPasteboard.general;p.clearContents();p.setString(d.lastNumber,forType:.string);d.show("숫자를 복사했어요.",seconds:1.5)}.disabled(d.lastNumber.isEmpty)
+                Button(L("계산 결과 지우기")){d.clearCalculation()}.disabled(d.busy || d.lastNumber.isEmpty)
             }
-            Button("마지막 답변 다시 보기"){d.show(d.lastAnswer,seconds:8,answer:true)}.disabled(d.lastAnswer.isEmpty)
-            Button("마지막 안내 보기"){d.show(d.status,seconds:7)}
-            Button("연결 확인"){
+            Button(L("마지막 답변 다시 보기")){d.show(d.lastAnswer,seconds:8,answer:true)}.disabled(d.lastAnswer.isEmpty)
+            Button(L("마지막 안내 보기")){d.show(d.status,seconds:7)}
+            Button(L("연결 확인")){
                 if d.whereTo == .demo{d.show("데모 모드에서는 연결이 필요 없어요.");return}
                 d.cancel();d.busy=true;d.status="연결 중";d.task=Task{
                     do{try await d.connect();let s=try await d.request(nil);d.result(s.note)}catch{d.fail(error)}
                 }
             }
             Divider()
-            Button("Relay 종료"){d.close();NSApp.terminate(nil)}
-        } label:{HStack(spacing:3){Text(d.whereTo.title).font(.system(size:12,weight:.medium));Image(systemName:"chevron.down").font(.system(size:9,weight:.medium))}}
-        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityHint("처리 위치 및 설정")
+            Button(L("Relay 종료")){d.close();NSApp.terminate(nil)}
+        } label:{HStack(spacing:3){Text(L(d.whereTo.title)).font(.system(size:12,weight:.medium));Image(systemName:"chevron.down").font(.system(size:9,weight:.medium))}}
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityHint(L("처리 위치 및 설정"))
     }
     var body:some View{
         if d.expanded {
@@ -3577,19 +3637,19 @@ struct Bar:View {
         }else{
             VStack(spacing:-2){
                 Signal(volume:d.recording ? d.level : d.busy ? 0.95:0.54)
-                    .overlay(Handle()).accessibilityHint("드래그해서 이동")
+                    .overlay(Handle()).accessibilityHint(L("드래그해서 이동"))
                 HStack(spacing:6){
                     Button{d.expanded=true}label:{
                         Text(d.barTitle)
                             .font(.system(size:12,weight:.medium)).lineLimit(1).foregroundStyle(.black)
-                    }.accessibilityHint("명령 입력창 펼치기")
+                    }.accessibilityHint(L("명령 입력창 펼치기"))
                     Button{
                         if d.running {d.pause();d.stop()}else{d.expanded=true}
                     }label:{ZStack{
                         Circle().fill(.black).frame(width:17,height:17)
                         if d.running{RoundedRectangle(cornerRadius:1.5).fill(.white).frame(width:7,height:7)}
                         else{Image(systemName:"chevron.down").font(.system(size:9,weight:.bold)).foregroundStyle(.white)}
-                    }}.accessibilityHint("중단 · Esc 두 번")
+                    }}.accessibilityHint(L("중단 · Esc 두 번"))
                 }.buttonStyle(.plain).padding(.leading,11).padding(.trailing,5).padding(.vertical,5)
                     .background{Capsule().fill(.ultraThinMaterial).environment(\.colorScheme,.light).opacity(0.74)}
                     .background(Color.white.opacity(0.34),in:Capsule())
@@ -3599,26 +3659,26 @@ struct Bar:View {
     }
     var inputRow:some View{
         HStack(spacing:9){
-            Signal(volume:d.recording ? d.level:0.7).scaleEffect(0.73).frame(width:30,height:34).overlay(Handle()).accessibilityHint("드래그해서 이동")
+            Signal(volume:d.recording ? d.level:0.7).scaleEffect(0.73).frame(width:30,height:34).overlay(Handle()).accessibilityHint(L("드래그해서 이동"))
             if let resume=d.verification {
-                Button("계속"){d.input=resume;d.start()}.foregroundStyle(.blue)
+                Button(L("계속")){d.input=resume;d.start()}.foregroundStyle(.blue)
             }
-            CommandInput(desk:d,hint:d.busy ? "추가로 지시하기" : d.recording ? d.voiceState : "무엇을 할까요?")
+            CommandInput(desk:d,hint:d.busy ? L("추가로 지시하기") : d.recording ? d.voiceState : L("무엇을 할까요?"))
                 .frame(minWidth:64,maxWidth:.infinity)
             if d.busy{
-                Button{d.stop()}label:{Image(systemName:"stop.circle.fill").font(.system(size:21))}.accessibilityHint("중단 · Esc 두 번")
+                Button{d.stop()}label:{Image(systemName:"stop.circle.fill").font(.system(size:21))}.accessibilityHint(L("중단 · Esc 두 번"))
             }
             settings
             Divider().frame(height:16)
             ForEach([Ink.box,.circle,.arrow],id:\.self){item in
-                Button{d.beginDrawing(item)}label:{Image(systemName:item.icon).frame(width:16,height:24)}.accessibilityHint(item.title+" 그리기")
+                Button{d.beginDrawing(item)}label:{Image(systemName:item.icon).frame(width:16,height:24)}.accessibilityHint(Lang.korean ? item.title+" 그리기":"Draw "+L(item.title).lowercased())
             }
             Button{d.voice()}label:{
                 Image(systemName:d.recording ? "pause.circle.fill":"mic.fill").font(.system(size:d.recording ? 21:16)).foregroundStyle(d.recording ? Color.cyan:Color.primary)
-            }.accessibilityHint(d.recording ? "계속 듣는 중 · 눌러서 일시정지":"연속 음성 명령")
+            }.accessibilityHint(L(d.recording ? "계속 듣는 중 · 눌러서 일시정지":"연속 음성 명령"))
             Button{d.start()}label:{Image(systemName:"arrow.up.circle.fill").font(.system(size:25))}.disabled(d.input.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
-            Button{d.expanded=false}label:{Image(systemName:"chevron.up").font(.system(size:10,weight:.semibold)).frame(width:13,height:24)}.accessibilityHint("작게 표시")
-            Button{d.close();NSApp.terminate(nil)}label:{Image(systemName:"xmark").font(.system(size:12,weight:.semibold)).foregroundStyle(.secondary).frame(width:20,height:26)}.accessibilityHint("모든 작업을 중단하고 종료")
+            Button{d.expanded=false}label:{Image(systemName:"chevron.up").font(.system(size:10,weight:.semibold)).frame(width:13,height:24)}.accessibilityHint(L("작게 표시"))
+            Button{d.close();NSApp.terminate(nil)}label:{Image(systemName:"xmark").font(.system(size:12,weight:.semibold)).foregroundStyle(.secondary).frame(width:20,height:26)}.accessibilityHint(L("모든 작업을 중단하고 종료"))
         }.buttonStyle(.plain).padding(.horizontal,13).frame(width:505,height:49)
         .background{Capsule().fill(.ultraThinMaterial).opacity(d.opacity)}
         .overlay(Capsule().stroke(.white.opacity(0.24)))
@@ -3630,6 +3690,7 @@ struct RelayEntry {
 @MainActor static func main(){
 let app=NSApplication.shared
 app.setActivationPolicy(.accessory)
+QuickLabel.languages=Lang.reading
 let desk=Desk()
 for w in [relayPanel,overlay,pointerWindow] as [NSWindow] {
     w.isOpaque=false;w.backgroundColor = .clear;w.level = .floating;w.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary]

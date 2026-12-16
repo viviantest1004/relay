@@ -1,4 +1,5 @@
 """Check the command budget without a microphone, a running agent, or desktop input."""
+import os
 import pathlib
 import subprocess
 import tempfile
@@ -9,7 +10,9 @@ def section(start, end):
     i = source.index(start)
     return source[i:source.index(end, i)]
 
+os.environ["RELAY_LANG"] = "ko"
 code = "import Foundation\nimport Vision\nimport ImageIO\nimport ApplicationServices\n"
+code += (pathlib.Path(__file__).resolve().parents[1]/"Languages.swift").read_text().replace("import Foundation\n","",1)
 code += section("struct Step:", "final class Panel:")
 code += section("nonisolated func dockGoal(", "struct Target {")
 code += section("nonisolated struct QuickLabel:", "func findChatControl(")
